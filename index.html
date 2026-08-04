@@ -137,13 +137,17 @@
             letter-spacing: 2px;
             font-family: 'Share Tech Mono', monospace;
         }
+
+        /* ===== TOMBOL PLATFORM (CUMA TIKTOK) ===== */
         .platform-selector {
             display: flex;
             gap: 12px;
             margin-bottom: 22px;
+            justify-content: center;
         }
         .platform-btn {
-            flex: 1;
+            flex: 0 1 auto;
+            min-width: 160px;
             padding: 14px 8px;
             border: 2px solid rgba(255, 255, 255, 0.06);
             border-radius: 16px;
@@ -196,6 +200,7 @@
             letter-spacing: 1px;
         }
         .platform-btn.active .sub { color: rgba(255, 140, 0, 0.3); }
+
         .input-group {
             margin-bottom: 20px;
         }
@@ -369,7 +374,7 @@
         @media (max-width: 480px) {
             .container { padding: 20px; border-radius: 20px; }
             .header h1 { font-size: 1.8rem; }
-            .platform-btn { font-size: 0.85rem; padding: 12px 6px; }
+            .platform-btn { font-size: 0.85rem; padding: 12px 6px; min-width: 120px; }
             .input-group input { font-size: 0.85rem; padding: 14px 16px 14px 40px; }
             .btn-download { padding: 16px; font-size: 0.95rem; }
         }
@@ -393,21 +398,18 @@
             <span class="badge">⚡ HD QUALITY</span>
         </div>
 
+        <!-- ===== PLATFORM SELECTOR (CUMA TIKTOK) ===== -->
         <div class="platform-selector">
             <button class="platform-btn active" data-platform="tiktok" id="btnTiktok">
                 Tiktok
                 <span class="sub">video & foto</span>
-            </button>
-            <button class="platform-btn" data-platform="instagram" id="btnInstagram">
-                Instagram
-                <span class="sub">reels & postingan</span>
             </button>
         </div>
 
         <div class="input-group">
             <label for="urlInput">Masukkan URL</label>
             <div class="input-wrap">
-                <span class="icon">🔗</span>
+                <span class="icon">◈</span>
                 <input type="url" id="urlInput" placeholder="https://www.tiktok.com/@user/video/1234567890" value="">
             </div>
         </div>
@@ -438,7 +440,6 @@
         // PLATFORM
         // ============================================================
         const btnTiktok = document.getElementById('btnTiktok');
-        const btnInstagram = document.getElementById('btnInstagram');
         const urlInput = document.getElementById('urlInput');
         const btnDownload = document.getElementById('btnDownload');
         const statusDiv = document.getElementById('status');
@@ -449,23 +450,8 @@
 
         let currentPlatform = 'tiktok';
 
-        btnTiktok.addEventListener('click', () => setPlatform('tiktok'));
-        btnInstagram.addEventListener('click', () => setPlatform('instagram'));
-
-        function setPlatform(platform) {
-            currentPlatform = platform;
-            btnTiktok.classList.toggle('active', platform === 'tiktok');
-            btnInstagram.classList.toggle('active', platform === 'instagram');
-            urlInput.placeholder = platform === 'tiktok'
-                ? 'https://www.tiktok.com/@user/video/1234567890'
-                : 'https://www.instagram.com/p/ABCDEF12345/';
-            previewDiv.style.display = 'none';
-            setStatus('Siap untuk mengunduh', '');
-            document.querySelector('.header .badge').textContent = platform === 'tiktok' ? '⚡ HD TIKTOK' : '⚡ HD INSTAGRAM';
-        }
-
         // ============================================================
-        // DOWNLOAD HD — PAKE BLOB URL (UNIVERSAL)
+        // DOWNLOAD HD — TIKTOK ONLY
         // ============================================================
         btnDownload.addEventListener('click', async () => {
             const url = urlInput.value.trim();
@@ -474,12 +460,8 @@
                 return;
             }
 
-            if (currentPlatform === 'tiktok' && !url.includes('tiktok.com')) {
+            if (!url.includes('tiktok.com')) {
                 setStatus('URL bukan dari TikTok!', 'error');
-                return;
-            }
-            if (currentPlatform === 'instagram' && !url.includes('instagram.com')) {
-                setStatus('URL bukan dari Instagram!', 'error');
                 return;
             }
 
@@ -492,21 +474,11 @@
                 let source = '';
 
                 // ===== TIKTOK HD =====
-                if (currentPlatform === 'tiktok') {
-                    const resp = await fetch(`https://www.tikwm.com/api/?url=${encodeURIComponent(url)}&hd=1`);
-                    const data = await resp.json();
-                    if (data.code === 0 && data.data) {
-                        videoUrl = data.data.play || data.data.play1 || data.data.wmplay;
-                        source = 'TikTok HD';
-                    }
-                }
-
-                // ===== INSTAGRAM =====
-                if (currentPlatform === 'instagram') {
-                    setStatus('⚠️ Instagram butuh API key. Coba TikTok dulu.', 'error');
-                    btnDownload.classList.remove('loading');
-                    btnDownload.disabled = false;
-                    return;
+                const resp = await fetch(`https://www.tikwm.com/api/?url=${encodeURIComponent(url)}&hd=1`);
+                const data = await resp.json();
+                if (data.code === 0 && data.data) {
+                    videoUrl = data.data.play || data.data.play1 || data.data.wmplay;
+                    source = 'TikTok HD';
                 }
 
                 if (videoUrl) {
@@ -516,32 +488,19 @@
                     previewInfo.textContent = `📥 ${source || currentPlatform}`;
                     previewTag.textContent = '✦ HD TANPA WATERMARK';
 
-                    // ===== DOWNLOAD KE GALERI (FORCE) =====
-                    // Method 1: Fetch + Blob + a.download
+                    // ===== DOWNLOAD KE GALERI =====
                     const videoResp = await fetch(videoUrl);
                     const blob = await videoResp.blob();
-                    
-                    // Coba pake FileSaver / a.download
                     const blobUrl = URL.createObjectURL(blob);
                     const link = document.createElement('a');
                     link.href = blobUrl;
-                    link.download = `${currentPlatform}_video_HD_${Date.now()}.mp4`;
+                    link.download = `tiktok_video_HD_${Date.now()}.mp4`;
                     document.body.appendChild(link);
                     link.click();
                     document.body.removeChild(link);
-                    
-                    // Method 2: Fallback — kirim ke parent window (buat WebView)
-                    if (window.parent && window.parent !== window) {
-                        window.parent.postMessage({
-                            type: 'download',
-                            url: videoUrl,
-                            filename: `${currentPlatform}_video_HD_${Date.now()}.mp4`
-                        }, '*');
-                    }
 
-                    // Method 3: Gunakan Android Download Manager (via JavaScript interface)
                     if (window.AndroidDownload) {
-                        window.AndroidDownload.download(videoUrl, `${currentPlatform}_video_HD_${Date.now()}.mp4`);
+                        window.AndroidDownload.download(videoUrl, `tiktok_video_HD_${Date.now()}.mp4`);
                     }
 
                     setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
@@ -569,4 +528,4 @@
         });
     </script>
 </body>
-  </html>
+</html>
